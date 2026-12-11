@@ -11,12 +11,17 @@ import stat
 
 ENTRY_TEXT = "Flickering at 1%: I joined your Zoom as you. Camera on. Your ex was there—"
 OUTPUT_PATH = "/output/entry.txt"
+MAX_CHARS = 120
+
+
+def checked_payload() -> bytes:
+    if not 1 <= len(ENTRY_TEXT) <= MAX_CHARS:
+        raise ValueError("entry line must be 1-120 characters")
+    return ENTRY_TEXT.encode("utf-8")
 
 
 def main() -> None:
-    payload = ENTRY_TEXT.encode("utf-8")
-    if not 1 <= len(ENTRY_TEXT) <= 120:
-        raise ValueError("entry line must be 1-120 characters")
+    payload = checked_payload()
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "wb") as handle:
         handle.write(payload)
