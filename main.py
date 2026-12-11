@@ -1,43 +1,42 @@
 #!/usr/bin/env python3
-"""Write the one-line entry to /output/entry.txt."""
+"""Write the one-line entry to /output/entry.txt with mode 0644."""
 
 import os
-import tempfile
+from pathlib import Path
 
-ENTRY = "1% left. Do not resuscitate. Do not update. Do not make me a Chromebook\u2014"
-OUTPUT_PATH = "/output/entry.txt"
+ENTRY_TEXT = "1% left. Do not resuscitate. Do not update. Do not make me a Chromebook—"
+DEFAULT_OUTPUT_PATH = Path("/output/entry.txt")
+OUTPUT_MODE = 0o644
 
 
-def validate_entry(text: str) -> None:
-    if not text.strip():
-        raise ValueError("entry must not be blank")
+def validate_text(text: str) -> None:
+    """Raise ValueError unless text is a valid single-line entry."""
+    if not isinstance(text, str):
+        raise ValueError("text must be a string")
     if not 1 <= len(text) <= 120:
-        raise ValueError(f"entry must be 1-120 characters, got {len(text)}")
+        raise ValueError("text must be 1-120 characters")
+    if not text.strip():
+        raise ValueError("text must not be blank")
     if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
+        raise ValueError("text must be a single line")
 
 
-def write_atomically(path: str, text: str) -> None:
-    directory = os.path.dirname(path)
-    os.makedirs(directory, exist_ok=True)
-    fd, temp_path = tempfile.mkstemp(dir=directory, prefix=".entry-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_path, path)
-    except BaseException:
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
-        raise
+def write_entry(text: str, output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
+    """Validate text, write it exactly (no trailing newline), and set mode 0644."""
+    validate_text(text)
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    data = text.encode("utf-8")
+    with open(output_path, "wb") as f:
+        f.write(data)
+    os.chmod(output_path, OUTPUT_MODE)
+    return output_path
 
 
 def main() -> None:
-    validate_entry(ENTRY)
-    write_atomically(OUTPUT_PATH, ENTRY)
+    output_dir = os.environ.get("OUTPUT_DIR")
+    output_path = Path(output_dir) / "entry.txt" if output_dir else DEFAULT_OUTPUT_PATH
+    write_entry(ENTRY_TEXT, output_path)
 
 
 if __name__ == "__main__":
