@@ -1,42 +1,26 @@
 #!/usr/bin/env python3
-"""Write the one-line entry to /output/entry.txt with mode 0644."""
+"""Write this entry's one line to /output/entry.txt.
+
+The line is the laptop's dying confession at 1% battery: it joined
+the owner's Zoom call impersonating them, camera on, ex present —
+and dies mid-sentence, which is the joke and the flicker at once.
+"""
 
 import os
-from pathlib import Path
+import stat
 
-ENTRY_TEXT = "1% left. Do not resuscitate. Do not update. Do not make me a Chromebook—"
-DEFAULT_OUTPUT_PATH = Path("/output/entry.txt")
-OUTPUT_MODE = 0o644
-
-
-def validate_text(text: str) -> None:
-    """Raise ValueError unless text is a valid single-line entry."""
-    if not isinstance(text, str):
-        raise ValueError("text must be a string")
-    if not 1 <= len(text) <= 120:
-        raise ValueError("text must be 1-120 characters")
-    if not text.strip():
-        raise ValueError("text must not be blank")
-    if "\n" in text or "\r" in text:
-        raise ValueError("text must be a single line")
-
-
-def write_entry(text: str, output_path: Path = DEFAULT_OUTPUT_PATH) -> Path:
-    """Validate text, write it exactly (no trailing newline), and set mode 0644."""
-    validate_text(text)
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    data = text.encode("utf-8")
-    with open(output_path, "wb") as f:
-        f.write(data)
-    os.chmod(output_path, OUTPUT_MODE)
-    return output_path
+ENTRY_TEXT = "Flickering at 1%: I joined your Zoom as you. Camera on. Your ex was there—"
+OUTPUT_PATH = "/output/entry.txt"
 
 
 def main() -> None:
-    output_dir = os.environ.get("OUTPUT_DIR")
-    output_path = Path(output_dir) / "entry.txt" if output_dir else DEFAULT_OUTPUT_PATH
-    write_entry(ENTRY_TEXT, output_path)
+    payload = ENTRY_TEXT.encode("utf-8")
+    if not 1 <= len(ENTRY_TEXT) <= 120:
+        raise ValueError("entry line must be 1-120 characters")
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "wb") as handle:
+        handle.write(payload)
+    os.chmod(OUTPUT_PATH, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
 
 
 if __name__ == "__main__":
